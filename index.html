@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Assinatura — Espelho de Ponto BCM</title>
+<style>
+/* VOICE: sóbrio, de repartição; ferramenta de folha de pagamento, sem enfeite
+   IDEA: a própria folha do espelho de ponto, em Courier, saindo da "impressora"
+   PICTURE: a prévia da página gerada, em papel, é a imagem central
+   COLOUR and TYPE: slate escuro + índigo como acento; Inter para a interface, Courier Prime para o papel
+   LAYOUT: passos numerados à esquerda, prévia em papel à direita; empilha abaixo de 900px */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f6,#0b1020);--card:light-dark(#ffffff,#121a2e);--line:light-dark(#d5dbe6,#24304d);
+--ink:light-dark(#0f172a,#e5e9f2);--mut:light-dark(#526077,#94a3c0);--acc:light-dark(#4338ca,#818cf8);--accbg:light-dark(#eef0ff,#1e2550);
+--ok:light-dark(#047857,#34d399);--warn:light-dark(#b45309,#fbbf24);--bad:light-dark(#b91c1c,#f87171);--paper:#fdfdfb}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{padding:22px max(4vw,16px) 6px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+h1{font-size:26px;line-height:1.1;margin:0;letter-spacing:-.01em}
+header p{margin:0;color:var(--mut);font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:18px;padding:14px max(4vw,16px) 40px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 10px;display:flex;gap:10px;align-items:center}
+.n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accbg);color:var(--acc);font-size:13px;font-weight:700;flex:none}
+.mut{color:var(--mut);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;cursor:pointer}
+.drop.on{border-color:var(--acc);background:var(--accbg)}
+.drop b{font-weight:600}
+input,select,button{font:inherit;font-size:15px;color:inherit}
+input[type=text],input[type=date],input[type=number],select{background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px}
+button{border:1px solid var(--line);background:transparent;border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+:root[data-theme=dark] button.pri,:root:not([data-theme=light]) button.pri{color:light-dark(#fff,#0b1020)}
+button.sm{min-height:30px;padding:3px 9px;font-size:13px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 10px;font-size:13px;white-space:nowrap}
+.chip button{min-height:24px;padding:0 7px;border:0;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{font-size:12px;border-radius:6px;padding:1px 6px;background:var(--accbg);color:var(--acc);white-space:nowrap}
+.alerta{color:var(--warn)} .ok{color:var(--ok)} .bad{color:var(--bad)}
+.per{font-size:12.5px;color:var(--mut)}
+details summary{cursor:pointer;color:var(--mut);font-size:13px}
+.paper{background:var(--paper);color:#111;border-radius:4px;box-shadow:0 1px 0 rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.25);padding:18px 14px;overflow-x:auto}
+.paper pre{margin:0;font:11px/1.38 "Courier Prime","Courier New",monospace;white-space:pre}
+.paper .s{text-decoration:line-through;text-decoration-thickness:1px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
+.tabs button{flex:none;font-size:13px;min-height:32px;padding:3px 10px}
+.tabs button[aria-pressed=true]{background:var(--accbg);border-color:var(--acc);color:var(--acc)}
+.msg{border-radius:8px;padding:10px 12px;font-size:14px;margin-top:10px}
+.msg.ok{background:color-mix(in srgb,var(--ok) 12%,transparent)} .msg.bad{background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.msg.warn{background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.sticky{position:sticky;top:12px}
+@media(max-width:900px){.sticky{position:static}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+.hide{display:none!important}
+#sig{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 14px 14px}
+#sig h3{margin:0;font-size:18px}
+#sigBox{flex:1;min-height:180px;position:relative;margin:10px 0;border-radius:10px;background:#fdfdfb;border:1px solid var(--line);touch-action:none}
+#sigBox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#sigBox .base{position:absolute;left:8%;right:8%;bottom:28%;border-top:1px dashed #9aa3b5;pointer-events:none}
+#sigBox .base span{position:absolute;left:0;top:4px;font-size:12px;color:#7a8396}
+.thumb{height:30px;max-width:110px;background:#fdfdfb;border-radius:4px;padding:2px 4px;vertical-align:middle}
+.assok{color:var(--ok);font-size:13px;white-space:nowrap}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0}
+legend{font-size:13px;color:var(--mut);padding:0 4px}
+label.f{display:grid;gap:3px;font-size:13px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.termos{max-height:28vh;overflow:auto;margin:6px 0 0;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:2px 10px}
+.termos p{margin:6px 0}
+.aceite{display:flex;gap:8px;align-items:center;font-size:15px;margin:2px 0 10px;cursor:pointer}
+.aceite input{width:20px;height:20px}
+#qr{position:fixed;inset:0;z-index:60;background:rgba(10,15,30,.55);display:flex;align-items:center;justify-content:center;padding:14px}
+.qrCard{max-width:420px;width:100%;text-align:center}
+.qrCard h3{margin:0}
+#qrC{width:min(320px,80vw);height:auto;image-rendering:pixelated;border-radius:6px}
+
+/* Página de assinatura no celular (dist/assinar.html). Usa também estilo.css. */
+body.assinar main{display:block;max-width:640px;margin:0 auto;padding:14px}
+body.assinar h1{font-size:19px;margin:4px 0 12px}
+body.assinar h2{font-size:15px;margin:14px 0 4px}
+body.assinar #sigBox{flex:none;height:230px}
+body.assinar .termos{max-height:none}
+body.assinar button{font-size:16px;padding:10px 16px}
+</style>
+</head>
+<body class="assinar">
+<main>
+  <h1>Assinatura do Espelho de Ponto — BCM</h1>
+  <div id="erro" class="msg bad hide"></div>
+  <section id="form" class="card hide">
+    <p style="margin-top:0"><b id="aNome"></b><br><span class="mut" id="aMat"></span></p>
+    <h2>Termos</h2>
+    <div id="aTermos" class="termos"></div>
+    <h2>Assine no quadro</h2>
+    <div id="sigBox"><div class="base"><span>assine acima da linha</span></div><canvas id="sigC"></canvas></div>
+    <label class="aceite"><input type="checkbox" id="aAceite"> Li e concordo com os termos</label>
+    <div class="row"><button id="aLimpa">Limpar</button><button class="pri" id="aEnvia" disabled>Salvar assinatura</button></div>
+    <p class="mut" id="aMsg" aria-live="polite"></p>
+  </section>
+  <section id="fim" class="hide">
+    <div class="msg ok"><b>Assinatura enviada.</b><br>Ela já chegou ao computador do responsável pelo espelho de ponto. Pode fechar esta página.</div>
+  </section>
+</main>
+<script>
+const ESP=(()=>{
+// ===== src/core/coleta.js =====
+// Coleta da assinatura pelo celular, com criptografia de ponta a ponta.
+//
+// 1. O computador cria uma sessão: um código (id, 128 bits) e uma chave AES-256, ambos aleatórios.
+// 2. O QR Code leva para a página de assinatura com id, chave, matrícula e nome no fragmento (#...).
+//    O fragmento nunca é enviado a servidor nenhum, nem à hospedagem da página.
+// 3. O celular cifra a assinatura (AES-GCM, com o id como dado autenticado) e grava o pacote
+//    cifrado no Firestore, no documento assinaturas/{id}.
+// 4. O computador consulta esse documento, decifra, confere a matrícula, guarda e apaga do Firestore.
+// O Firestore só vê dados cifrados. As regras de acesso estão em firebase/firestore.rules.
+// Configuração do projeto: FIREBASE e PAGINA_ASSINAR abaixo (veja docs/COLETA_CELULAR.md).
+
+const FIREBASE = {projectId: 'ponto-bcm', apiKey: 'AIzaSyCoJmRsjJj2A03cwu3pJl8iA5v_YVY3t7c'};
+const PAGINA_ASSINAR = 'https://flpeluz.github.io/ponto-bcm-assinar/';
+const TERMOS_VERSAO = '2026-12';
+const coletaConfigurada = () => !!(FIREBASE.projectId && FIREBASE.apiKey && PAGINA_ASSINAR);
+
+// Termos que o servidor aceita antes de salvar. Mudou o texto, mude TERMOS_VERSAO.
+function textoTermos(nome){
+  return [
+    `Eu, ${nome}, autorizo que esta assinatura seja aplicada no campo "Assinatura do Empregado" dos meus espelhos de ponto, somente depois que eu conferir cada espelho e der o meu OK.`,
+    'A cada mês recebo o meu espelho para conferência. A assinatura só é aplicada naquele mês depois do meu OK, e a data e a hora do OK ficam registradas.',
+    'A imagem da assinatura é usada apenas para esse fim. Ela fica guardada com o responsável pelo espelho de ponto e não é repassada a terceiros.',
+    'No envio pelo celular, a assinatura viaja cifrada e passa só alguns minutos por um servidor temporário, onde ninguém consegue lê-la.',
+    'Posso pedir a qualquer momento que a minha assinatura seja apagada ou refeita.',
+  ];
+}
+
+const b64uEnc = u8 => { let s = ''; for(const b of u8) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const b64uDec = s => { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+const RE_ID = /^[A-Za-z0-9_-]{22}$/, RE_CHAVE = /^[A-Za-z0-9_-]{43}$/;
+
+function novaSessao(){
+  const r = n => b64uEnc(crypto.getRandomValues(new Uint8Array(n)));
+  return {id: r(16), chave: r(32)};
+}
+
+const chaveAES = (k, uso) => crypto.subtle.importKey('raw', b64uDec(k), 'AES-GCM', false, [uso]);
+async function cifrar(sessao, obj){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(sessao.id)},
+    await chaveAES(sessao.chave, 'encrypt'), new TextEncoder().encode(JSON.stringify(obj)));
+  return {dados: b64uEnc(new Uint8Array(ct)), iv: b64uEnc(iv)};
+}
+async function decifrar(sessao, pacote){
+  const pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64uDec(pacote.iv), additionalData: new TextEncoder().encode(sessao.id)},
+    await chaveAES(sessao.chave, 'decrypt'), b64uDec(pacote.dados));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+
+// Link do QR Code e leitura dele na página do celular.
+function linkAssinatura(base, sessao, servidor){
+  return base + '#' + new URLSearchParams({v: '1', s: sessao.id, k: sessao.chave, m: servidor.mat, n: servidor.nome}).toString();
+}
+function lerLinkAssinatura(hash){
+  const p = new URLSearchParams(String(hash).replace(/^#/, ''));
+  const r = {id: p.get('s') || '', chave: p.get('k') || '', mat: p.get('m') || '', nome: (p.get('n') || '').trim()};
+  if(p.get('v') !== '1' || !RE_ID.test(r.id) || !RE_CHAVE.test(r.chave) || !/^\d{6}$/.test(r.mat) || !r.nome || r.nome.length > 60) return null;
+  return r;
+}
+
+// Pacote que o celular envia (antes de cifrar).
+function pacoteAssinatura(link, png, agora){
+  const em = carimbo(agora);
+  return {tipo: 'espelho-bcm-assinatura', mat: link.mat, nome: link.nome, png, em, termos: {versao: TERMOS_VERSAO, aceitoEm: em}};
+}
+// Confere o pacote recebido e devolve a assinatura no formato guardado pelo app.
+function validarRecebida(obj, mat){
+  if(!obj || obj.tipo !== 'espelho-bcm-assinatura') throw new Error('pacote desconhecido');
+  if(obj.mat !== mat) throw new Error('a assinatura recebida é de outra matrícula');
+  if(typeof obj.png !== 'string' || !obj.png.startsWith('data:image/png;base64,') || obj.png.length > 400000) throw new Error('imagem inválida');
+  const t = obj.termos;
+  if(!t || typeof t.versao !== 'string' || typeof t.aceitoEm !== 'string') throw new Error('termos não aceitos');
+  return {png: obj.png, em: String(obj.em).slice(0, 16), termos: {versao: t.versao.slice(0, 20), aceitoEm: t.aceitoEm.slice(0, 16)}, origem: 'celular'};
+}
+function carimbo(d){ const p = v => String(v).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }
+
+// Relay temporário: API REST do Firestore, sem SDK.
+const urlDoc = id => `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIREBASE.projectId)}/databases/(default)/documents/assinaturas`
+  + (id ? '/' + id : '');
+async function relayEnviar(id, cifrado, buscar = fetch){
+  const r = await buscar(`${urlDoc()}?documentId=${id}&key=${encodeURIComponent(FIREBASE.apiKey)}`, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({fields: {dados: {stringValue: cifrado.dados}, iv: {stringValue: cifrado.iv}, criado: {timestampValue: new Date().toISOString()}}}),
+  });
+  if(r.status === 409) throw new Error('este QR Code já foi usado. Peça um novo.');
+  if(!r.ok) throw new Error(`o envio falhou (HTTP ${r.status})`);
+}
+async function relayBuscar(id, buscar = fetch){
+  const r = await buscar(`${urlDoc(id)}?key=${encodeURIComponent(FIREBASE.apiKey)}`);
+  if(r.status === 404) return null;
+  if(!r.ok) throw new Error(`a consulta falhou (HTTP ${r.status})`);
+  const f = (await r.json()).fields || {};
+  return {dados: f.dados?.stringValue || '', iv: f.iv?.stringValue || ''};
+}
+async function relayApagar(id, buscar = fetch){
+  await buscar(`${urlDoc(id)}?key=${encodeURIComponent(FIREBASE.apiKey)}`, {method: 'DELETE'});
+}
+
+return {FIREBASE,PAGINA_ASSINAR,TERMOS_VERSAO,coletaConfigurada,textoTermos,novaSessao,cifrar,decifrar,linkAssinatura,lerLinkAssinatura,pacoteAssinatura,validarRecebida,carimbo,relayEnviar,relayBuscar,relayApagar};
+})();
+</script>
+<script>
+// Quadro de assinatura (dedo, caneta ou mouse). Usado pelo app (src/ui/app.js) e pela página
+// de assinatura no celular (src/ui/assinar.js), para que as duas gerem a imagem do mesmo jeito.
+// png() recorta a assinatura, reduz para até 600 × 160 px e devolve um data URL PNG transparente.
+function criarQuadro(cv){
+  const cx = cv.getContext('2d'); let pts = null, suja = false;
+  function limpar(){
+    const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(r.width*dpr); cv.height = Math.round(r.height*dpr);
+    cx.setTransform(dpr,0,0,dpr,0,0); cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = '#1a2a6c'; cx.lineWidth = 2.6; suja = false;
+    cv.dispatchEvent(new Event('quadro'));
+  }
+  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); pts = [pos(e)];
+    cx.beginPath(); cx.arc(pts[0][0], pts[0][1], 1.2, 0, 7); cx.fillStyle = '#1a2a6c'; cx.fill(); suja = true; cv.dispatchEvent(new Event('quadro')); });
+  cv.addEventListener('pointermove', e => { if(!pts) return; e.preventDefault(); const p = pos(e), q = pts[pts.length-1]; const m = [(p[0]+q[0])/2, (p[1]+q[1])/2];
+    cx.beginPath(); cx.moveTo(pts.length > 1 ? pts.m[0] : q[0], pts.length > 1 ? pts.m[1] : q[1]); cx.quadraticCurveTo(q[0], q[1], m[0], m[1]); cx.stroke(); pts.push(p); pts.m = m; });
+  ['pointerup','pointercancel','pointerleave'].forEach(t => cv.addEventListener(t, () => { pts = null; }));
+  function png(){
+    if(!suja) return null;
+    const d = cx.getImageData(0, 0, cv.width, cv.height).data; let x0 = cv.width, y0 = cv.height, x1 = -1, y1 = -1;
+    for(let y = 0; y < cv.height; y++) for(let x = 0; x < cv.width; x++) if(d[4*(y*cv.width+x)+3] > 8){ if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; }
+    if(x1 < 0) return null;
+    const pad = 6; x0 = Math.max(0, x0-pad); y0 = Math.max(0, y0-pad); x1 = Math.min(cv.width-1, x1+pad); y1 = Math.min(cv.height-1, y1+pad);
+    const w = x1-x0+1, hh = y1-y0+1, k = Math.min(1, 160/hh, 600/w), o = document.createElement('canvas');
+    o.width = Math.max(1, Math.round(w*k)); o.height = Math.max(1, Math.round(hh*k));
+    o.getContext('2d').drawImage(cv, x0, y0, w, hh, 0, 0, o.width, o.height);
+    return o.toDataURL('image/png');
+  }
+  return {limpar, png, get suja(){ return suja; }};
+}
+</script>
+<script>
+// Página de assinatura no celular, aberta pelo QR Code do app do computador.
+// Lê o link (src/core/coleta.js), mostra os termos, colhe a assinatura e envia cifrada.
+{
+const $=id=>document.getElementById(id);
+const link=ESP.lerLinkAssinatura(location.hash);
+history.replaceState(null,'',location.pathname+location.search); // tira a chave da barra de endereço e do histórico
+const quadro=criarQuadro($('sigC'));
+function erro(t){ $('erro').textContent=t; $('erro').classList.remove('hide'); }
+if(!ESP.coletaConfigurada()) erro('Esta página ainda não foi configurada. Avise o responsável pelo espelho de ponto.');
+else if(!link) erro('Link inválido ou incompleto. Peça ao responsável um QR Code novo.');
+else {
+  $('aNome').textContent=link.nome; $('aMat').textContent='Matrícula '+link.mat;
+  $('aTermos').replaceChildren(...ESP.textoTermos(link.nome).map(t=>Object.assign(document.createElement('p'),{textContent:t})));
+  $('form').classList.remove('hide'); requestAnimationFrame(quadro.limpar);
+}
+const atualiza=()=>{ $('aEnvia').disabled=!(quadro.suja&&$('aAceite').checked); };
+$('sigC').addEventListener('quadro',atualiza); $('aAceite').addEventListener('change',atualiza);
+$('aLimpa').addEventListener('click',quadro.limpar);
+$('aEnvia').addEventListener('click',async()=>{
+  const png=quadro.png(); if(!png){ $('aMsg').textContent='Assine no quadro antes de salvar.'; return; }
+  if(!$('aAceite').checked){ $('aMsg').textContent='Marque "Li e concordo com os termos".'; return; }
+  $('aEnvia').disabled=true; $('aLimpa').disabled=true; $('aMsg').textContent='Enviando…';
+  try{
+    await ESP.relayEnviar(link.id, await ESP.cifrar(link, ESP.pacoteAssinatura(link, png, new Date())));
+    $('form').classList.add('hide'); $('fim').classList.remove('hide');
+  }catch(e){ $('aMsg').textContent=`Não foi possível enviar: ${e.message}. Confira a internet e tente de novo.`; $('aLimpa').disabled=false; atualiza(); }
+});
+}
+</script>
+</body>
+</html>
