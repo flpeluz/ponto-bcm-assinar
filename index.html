@@ -12,7 +12,8 @@
    IDEA: a própria folha do espelho de ponto, em Courier, saindo da "impressora"
    PICTURE: a prévia da página gerada, em papel, é a imagem central
    COLOUR and TYPE: slate escuro + índigo como acento; Inter para a interface, Courier Prime para o papel
-   LAYOUT: passos numerados à esquerda, prévia em papel à direita; empilha abaixo de 900px */
+   LAYOUT: barra de andamento no topo; passos em uma coluna larga (1 e 2 lado a lado); a prévia em papel
+           fica dentro do passo 4, ao lado da tabela em telas largas e abaixo dela nas estreitas */
 :root{color-scheme:light dark;--bg:light-dark(#eef1f6,#0b1020);--card:light-dark(#ffffff,#121a2e);--line:light-dark(#d5dbe6,#24304d);
 --ink:light-dark(#0f172a,#e5e9f2);--mut:light-dark(#526077,#94a3c0);--acc:light-dark(#4338ca,#818cf8);--accbg:light-dark(#eef0ff,#1e2550);
 --ok:light-dark(#047857,#34d399);--warn:light-dark(#b45309,#fbbf24);--bad:light-dark(#b91c1c,#f87171);--paper:#fdfdfb}
@@ -22,8 +23,31 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-u
 header{padding:22px max(4vw,16px) 6px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
 h1{font-size:26px;line-height:1.1;margin:0;letter-spacing:-.01em}
 header p{margin:0;color:var(--mut);font-size:14px}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:18px;padding:14px max(4vw,16px) 40px;align-items:start}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+header,main{max-width:1480px;margin-inline:auto}
+main{padding:10px max(3vw,14px) 40px}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:0 14px;align-items:start}
+.card{scroll-margin-top:84px}
+/* barra de andamento */
+.barra{position:sticky;top:0;z-index:20;display:flex;gap:6px;overflow-x:auto;padding:8px max(3vw,14px,calc((100vw - 1480px)/2 + 14px));background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.barra a{flex:1 0 auto;display:flex;gap:8px;align-items:center;text-decoration:none;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 12px;min-height:44px}
+.barra a:hover{border-color:var(--acc)}
+.barra b{display:block;font-size:13px;line-height:1.2}
+.barra small{display:block;font-size:12px;color:var(--mut);white-space:nowrap}
+.barra a.feito .n{background:var(--ok);color:#fff}
+@media(max-width:700px){.barra small{display:none}.barra a{padding:4px 10px;min-height:40px}.card{scroll-margin-top:60px}}
+/* passo 4: tabela + prévia */
+.scroll{overflow-x:auto}
+.ger{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+@media(min-width:1500px){.ger:has(#prevBox:not(.hide)){grid-template-columns:minmax(0,1fr) minmax(0,640px)}
+  #prevBox{position:sticky;top:76px}}
+button.lnk{border:0;padding:0;min-height:0;background:none;text-align:left;font-weight:600;color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+button.lnk:hover{color:var(--acc);text-decoration-color:var(--acc)}
+details.card>summary{list-style:none}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary h2{margin:0}
+details.card>summary h2::after{content:'▸';margin-left:auto;color:var(--mut)}
+details.card[open]>summary h2{margin-bottom:10px}
+details.card[open]>summary h2::after{content:'▾'}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
 .card h2{font-size:16px;margin:0 0 10px;display:flex;gap:10px;align-items:center}
 .n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accbg);color:var(--acc);font-size:13px;font-weight:700;flex:none}
@@ -51,8 +75,12 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .alerta{color:var(--warn)} .ok{color:var(--ok)} .bad{color:var(--bad)}
 .per{font-size:12.5px;color:var(--mut)}
 details summary{cursor:pointer;color:var(--mut);font-size:13px}
-.paper{background:var(--paper);color:#111;border-radius:4px;box-shadow:0 1px 0 rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.25);padding:18px 14px;overflow-x:auto}
-.paper pre{margin:0;font:11px/1.38 "Courier Prime","Courier New",monospace;white-space:pre}
+.paper{background:var(--paper);color:#111;border-radius:4px;box-shadow:0 1px 0 rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.25);padding:18px 14px;overflow-x:auto;container-type:inline-size}
+/* a fonte acompanha a largura do papel: a linha mais longa da página (~100 caracteres) cabe sem cortar;
+   no celular ela para em 8px e o papel rola para o lado */
+.paper pre{margin:0;font:clamp(8px,1.6cqi,11px)/1.38 "Courier Prime","Courier New",monospace;white-space:pre}
+.sigPrev{text-align:right;margin-top:-5.6em;padding-right:12%;pointer-events:none}
+.sigPrev img{height:3.1em}
 .paper .s{text-decoration:line-through;text-decoration-thickness:1px}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
 .tabs button{flex:none;font-size:13px;min-height:32px;padding:3px 10px}
@@ -60,8 +88,6 @@ details summary{cursor:pointer;color:var(--mut);font-size:13px}
 .msg{border-radius:8px;padding:10px 12px;font-size:14px;margin-top:10px}
 .msg.ok{background:color-mix(in srgb,var(--ok) 12%,transparent)} .msg.bad{background:color-mix(in srgb,var(--bad) 12%,transparent)}
 .msg.warn{background:color-mix(in srgb,var(--warn) 14%,transparent)}
-.sticky{position:sticky;top:12px}
-@media(max-width:900px){.sticky{position:static}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
 .hide{display:none!important}
 #sig{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 14px 14px}
