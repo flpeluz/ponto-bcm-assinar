@@ -83,7 +83,15 @@ button.perigo:hover{border-color:var(--fogo);background:var(--fogobg)}
 /* segundo clique da confirmação: o botão muda de cor (vermelho apaga, verde assina, âmbar segue mesmo assim) */
 button[data-conf]{background:var(--warn);border-color:var(--warn);color:#fff}
 button.perigo[data-conf]{background:var(--fogo);border-color:var(--fogo);color:#fff}
-button.pri[data-conf]{background:var(--ok);border-color:var(--ok);color:#fff}
+button.pri[data-conf],button.assinar[data-conf]{background:var(--ok);border-color:var(--ok);color:#fff}
+/* links com cara de botão (WhatsApp) */
+a.btn{display:inline-flex;align-items:center;text-decoration:none;font-weight:600;font-size:13px;min-height:32px;padding:4px 13px;border-radius:999px}
+a.btn.wa{background:#1fa855;color:#fff}
+a.btn.wa:hover{filter:brightness(1.08)}
+a.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pend{display:inline-block;color:var(--warn);background:var(--warnbg);border-radius:999px;padding:1px 10px;font-size:13px;font-weight:600}
+label.fone{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12px;color:var(--mut)}
+label.fone input{min-height:30px;padding:3px 8px;font-size:13px;width:190px}
 button:focus-visible,input:focus-visible,select:focus-visible,.barra a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .chip{display:inline-flex;gap:6px;align-items:center;border:1px solid transparent;background:var(--accbg);color:var(--acc2);border-radius:999px;padding:2px 4px 2px 11px;font-size:13px;font-weight:500;white-space:nowrap}
@@ -142,13 +150,26 @@ body.assinar h2{font-size:15px;margin:14px 0 4px}
 body.assinar #sigBox{flex:none;height:230px}
 body.assinar .termos{max-height:none}
 body.assinar button{font-size:16px;padding:10px 16px}
+body.assinar textarea{width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);color:inherit;margin-top:4px}
+body.assinar #conf .paper{padding:12px 10px;overflow-x:auto}
+body.assinar #conf .paper pre{font-size:9px}
+body.assinar #conf .paper.zoom pre{font-size:12px}
 </style>
 </head>
 <body class="assinar">
 <main>
-  <h1>Assinatura do Espelho de Ponto — BCM</h1>
+  <h1>Espelho de Ponto — BCM</h1>
   <div id="erro" class="msg bad hide"></div>
+  <p id="carregando" class="mut hide">Abrindo o seu espelho…</p>
+  <section id="conf" class="card hide">
+    <p style="margin-top:0"><b id="cNome"></b><br><span class="mut" id="cComp"></span></p>
+    <h2>Seu espelho de ponto</h2>
+    <p class="mut">Confira os dias, as horas e os totais. Arraste para o lado para ver a linha inteira.</p>
+    <div class="paper"><pre id="cPag"></pre></div>
+    <div class="row" style="margin-top:8px"><button class="sm" id="cZoom">Ampliar</button></div>
+  </section>
   <section id="form" class="card hide">
+    <div id="aIntro" class="msg warn hide" style="margin-top:0">Primeira vez: antes do OK, leia os termos e deixe a sua assinatura. Ela fica guardada para os próximos meses.</div>
     <p style="margin-top:0"><b id="aNome"></b><br><span class="mut" id="aMat"></span></p>
     <h2>Termos</h2>
     <div id="aTermos" class="termos"></div>
@@ -158,8 +179,17 @@ body.assinar button{font-size:16px;padding:10px 16px}
     <div class="row"><button id="aLimpa">Limpar</button><button class="pri" id="aEnvia" disabled>Salvar assinatura</button></div>
     <p class="mut" id="aMsg" aria-live="polite"></p>
   </section>
+  <section id="cAcoes" class="card hide">
+    <div class="row"><button class="pri" id="cOk" disabled>Conferi e concordo</button><button class="perigo" id="cDiv">Tenho uma divergência</button></div>
+    <div id="cDivBox" class="hide" style="margin-top:10px">
+      <label class="f" for="cTxt">O que está diferente? (dia, horário, férias…)</label>
+      <textarea id="cTxt" maxlength="500" rows="4"></textarea>
+      <div class="row" style="margin-top:8px"><button id="cDivEnv">Enviar divergência</button></div>
+    </div>
+    <p class="mut" id="cMsg" aria-live="polite"></p>
+  </section>
   <section id="fim" class="hide">
-    <div class="msg ok"><b>Assinatura enviada.</b><br>Ela já chegou ao computador do responsável pelo espelho de ponto. Pode fechar esta página.</div>
+    <div class="msg ok" id="fimTxt"><b>Assinatura enviada.</b><br>Ela já chegou ao computador do responsável pelo espelho de ponto. Pode fechar esta página.</div>
   </section>
 </main>
 <script>
@@ -178,16 +208,16 @@ const ESP=(()=>{
 
 const FIREBASE = {projectId: 'ponto-bcm', apiKey: 'AIzaSyCoJmRsjJj2A03cwu3pJl8iA5v_YVY3t7c'};
 const PAGINA_ASSINAR = 'https://flpeluz.github.io/ponto-bcm-assinar/';
-const TERMOS_VERSAO = '2026-12';
+const TERMOS_VERSAO = '2026-12.2';
 const coletaConfigurada = () => !!(FIREBASE.projectId && FIREBASE.apiKey && PAGINA_ASSINAR);
 
 // Termos que o servidor aceita antes de salvar. Mudou o texto, mude TERMOS_VERSAO.
 function textoTermos(nome){
   return [
     `Eu, ${nome}, autorizo que esta assinatura seja aplicada no campo "Assinatura do Empregado" dos meus espelhos de ponto, somente depois que eu conferir cada espelho e der o meu OK.`,
-    'A cada mês recebo o meu espelho para conferência. A assinatura só é aplicada naquele mês depois do meu OK, e a data e a hora do OK ficam registradas.',
+    'A cada mês recebo o meu espelho para conferência. A assinatura só é aplicada naquele mês depois do meu OK, e a data e a hora do OK ficam registradas. O OK pode ser dado tocando em "Conferi e concordo" no link de conferência que recebo no celular.',
     'A imagem da assinatura é usada apenas para esse fim. Ela fica guardada com o responsável pelo espelho de ponto e não é repassada a terceiros.',
-    'No envio pelo celular, a assinatura viaja cifrada e passa só alguns minutos por um servidor temporário, onde ninguém consegue lê-la.',
+    'No envio pelo celular, a assinatura e o espelho viajam cifrados e passam por um servidor temporário só até chegarem ao responsável, sem que ninguém mais consiga lê-los.',
     'Posso pedir a qualquer momento que a minha assinatura seja apagada ou refeita.',
   ];
 }
@@ -242,29 +272,120 @@ function validarRecebida(obj, mat){
 function carimbo(d){ const p = v => String(v).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }
 
-// Relay temporário: API REST do Firestore, sem SDK.
-const urlDoc = id => `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIREBASE.projectId)}/databases/(default)/documents/assinaturas`
-  + (id ? '/' + id : '');
-async function relayEnviar(id, cifrado, buscar = fetch){
-  const r = await buscar(`${urlDoc()}?documentId=${id}&key=${encodeURIComponent(FIREBASE.apiKey)}`, {
+// Relay temporário: API REST do Firestore, sem SDK. colecao: 'assinaturas' (QR Code da coleta),
+// 'conferencias' e 'respostas' (conferência pelo celular, veja conferencia.js).
+const COLECOES = ['assinaturas', 'conferencias', 'respostas'];
+const urlDoc = (id, colecao) => { if(!COLECOES.includes(colecao)) throw new Error('coleção desconhecida');
+  return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIREBASE.projectId)}/databases/(default)/documents/${colecao}` + (id ? '/' + id : ''); };
+async function relayEnviar(id, cifrado, buscar = fetch, colecao = 'assinaturas'){
+  const r = await buscar(`${urlDoc(null, colecao)}?documentId=${id}&key=${encodeURIComponent(FIREBASE.apiKey)}`, {
     method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({fields: {dados: {stringValue: cifrado.dados}, iv: {stringValue: cifrado.iv}, criado: {timestampValue: new Date().toISOString()}}}),
   });
-  if(r.status === 409) throw new Error('este QR Code já foi usado. Peça um novo.');
+  if(r.status === 409) throw new Error(colecao === 'respostas' ? 'esta conferência já foi respondida' : 'este QR Code já foi usado. Peça um novo.');
   if(!r.ok) throw new Error(`o envio falhou (HTTP ${r.status})`);
 }
-async function relayBuscar(id, buscar = fetch){
-  const r = await buscar(`${urlDoc(id)}?key=${encodeURIComponent(FIREBASE.apiKey)}`);
+async function relayBuscar(id, buscar = fetch, colecao = 'assinaturas'){
+  const r = await buscar(`${urlDoc(id, colecao)}?key=${encodeURIComponent(FIREBASE.apiKey)}`);
   if(r.status === 404) return null;
   if(!r.ok) throw new Error(`a consulta falhou (HTTP ${r.status})`);
   const f = (await r.json()).fields || {};
   return {dados: f.dados?.stringValue || '', iv: f.iv?.stringValue || ''};
 }
-async function relayApagar(id, buscar = fetch){
-  await buscar(`${urlDoc(id)}?key=${encodeURIComponent(FIREBASE.apiKey)}`, {method: 'DELETE'});
+async function relayApagar(id, buscar = fetch, colecao = 'assinaturas'){
+  await buscar(`${urlDoc(id, colecao)}?key=${encodeURIComponent(FIREBASE.apiKey)}`, {method: 'DELETE'});
 }
 
-return {FIREBASE,PAGINA_ASSINAR,TERMOS_VERSAO,coletaConfigurada,textoTermos,novaSessao,cifrar,decifrar,linkAssinatura,lerLinkAssinatura,pacoteAssinatura,validarRecebida,carimbo,relayEnviar,relayBuscar,relayApagar};
+// ===== src/core/conferencia.js =====
+// Conferência do espelho pelo celular: o servidor recebe um link, vê a página dele do mês e toca em
+// "Conferi e concordo" (ou informa uma divergência). O OK volta ao app e a página sai assinada.
+//
+// Mesmo caminho cifrado da coleta (coleta.js): o link leva só o código e a chave, no fragmento (#).
+//   conferencias/{id}  pacote cifrado com a página (texto), criado pelo app
+//   respostas/{id}     resposta cifrada (OK ou divergência, e a assinatura na primeira vez), criada pelo celular
+// O app apaga os dois documentos ao receber a resposta. Regras: firebase/firestore.rules.
+//
+// A "impressão" (hash) da página é o SHA-256 das linhas de texto: prova a que conteúdo o OK se refere.
+// Ela não muda com a posição da página no PDF nem com a imagem da assinatura, só com o texto.
+
+// Linhas de texto de uma página (fluxo de conteúdo gerado por layout.js), na ordem em que aparecem.
+function linhasPagina(fluxo){
+  const D = 297/64*72/25.4, L = new Map();
+  for(const m of fluxo.matchAll(/BT 20\.99 ([\d.]+) Td \((.*)\) Tj ET/g)) L.set(Math.round((812.55525 - parseFloat(m[1]))/D), m[2].replace(/\x1b/g, ''));
+  const max = Math.max(...L.keys()), out = [];
+  for(let i = 0; i <= max; i++) out.push(L.get(i) ?? '');
+  return out;
+}
+// Só para exibir: troca os espaços das setas "----->  D E S C A N S O  <-----" por traços contínuos.
+function realcarLinha(t){
+  if(!/^\d\d\/\d\d \w{3} +>/.test(t)) return t;
+  return t.slice(0, 10) + t.slice(10).replace(/^( +)>/, (a, b) => '─'.repeat(b.length) + '>').replace(/<( +)$/, (a, b) => '<' + '─'.repeat(Math.min(b.length, 9)));
+}
+async function hashLinhas(linhas){
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(linhas.join('\n'))));
+  return [...d].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Link da conferência: só código e chave (nome, matrícula e página vão cifrados no Firestore).
+function linkConferencia(base, sessao){
+  return base + '#' + new URLSearchParams({v: '2', s: sessao.id, k: sessao.chave}).toString();
+}
+function lerLinkConferencia(hash){
+  const p = new URLSearchParams(String(hash).replace(/^#/, ''));
+  const r = {id: p.get('s') || '', chave: p.get('k') || ''};
+  if(p.get('v') !== '2' || !/^[A-Za-z0-9_-]{22}$/.test(r.id) || !/^[A-Za-z0-9_-]{43}$/.test(r.chave)) return null;
+  return r;
+}
+
+// Pacote que o app envia (antes de cifrar).
+function pacoteConferencia({mat, nome, competencia, rotulo, linhas, hash, precisaAssinatura}){
+  return {tipo: 'espelho-bcm-conferencia', mat, nome, competencia, rotulo, linhas, hash, precisaAssinatura: !!precisaAssinatura};
+}
+// Confere o pacote no celular.
+function validarConferencia(obj){
+  if(!obj || obj.tipo !== 'espelho-bcm-conferencia') throw new Error('conferência desconhecida');
+  if(!/^\d{6}$/.test(obj.mat) || !/^\d{4}-\d{2}$/.test(obj.competencia) || !Array.isArray(obj.linhas) || !/^[0-9a-f]{64}$/.test(obj.hash))
+    throw new Error('conferência incompleta');
+  return obj;
+}
+
+// Resposta do celular (antes de cifrar). decisao: 'ok' ou 'divergencia'. png só na primeira vez.
+function pacoteResposta(conf, decisao, agora, {texto = '', png = null} = {}){
+  const em = carimbo(agora), r = {tipo: 'espelho-bcm-resposta', mat: conf.mat, competencia: conf.competencia, hash: conf.hash, decisao, em};
+  if(decisao === 'divergencia') r.texto = String(texto).trim().slice(0, 500);
+  if(png) Object.assign(r, {png, termos: {versao: TERMOS_VERSAO, aceitoEm: em}});
+  return r;
+}
+// Confere a resposta no app: tem de ser da mesma matrícula, competência e página que foram enviadas.
+function validarResposta(obj, esperado){
+  if(!obj || obj.tipo !== 'espelho-bcm-resposta') throw new Error('resposta desconhecida');
+  if(obj.mat !== esperado.mat || obj.competencia !== esperado.competencia) throw new Error('a resposta é de outro servidor ou mês');
+  if(obj.hash !== esperado.hash) throw new Error('a resposta é de outra versão da página');
+  if(obj.decisao !== 'ok' && obj.decisao !== 'divergencia') throw new Error('resposta sem decisão');
+  const r = {decisao: obj.decisao, em: String(obj.em).slice(0, 16)};
+  if(obj.decisao === 'divergencia') r.texto = String(obj.texto || '').slice(0, 500);
+  if(obj.png !== undefined){
+    if(typeof obj.png !== 'string' || !obj.png.startsWith('data:image/png;base64,') || obj.png.length > 400000) throw new Error('imagem inválida');
+    const t = obj.termos;
+    if(!t || typeof t.versao !== 'string' || typeof t.aceitoEm !== 'string') throw new Error('termos não aceitos');
+    r.assinatura = {png: obj.png, em: r.em, termos: {versao: t.versao.slice(0, 20), aceitoEm: t.aceitoEm.slice(0, 16)}, origem: 'celular'};
+  }
+  return r;
+}
+
+// Mensagem e link do WhatsApp. Com número, abre direto na conversa; sem número, você escolhe o contato.
+function linkWhatsApp(fone, texto){
+  let d = String(fone || '').replace(/\D/g, '');
+  if(d.length === 10 || d.length === 11) d = '55' + d;
+  return 'https://wa.me/' + (d.length >= 12 ? d : '') + '?text=' + encodeURIComponent(texto);
+}
+function mensagemConferencia(nome, rotulo, link){
+  const primeiro = nome.split(' ')[0];
+  return `Olá, ${primeiro[0] + primeiro.slice(1).toLowerCase()}! Seu espelho de ponto de ${rotulo} está pronto para conferência. `
+    + `Abra o link, confira e toque em "Conferi e concordo" (ou informe se houver divergência):\n${link}`;
+}
+
+return {FIREBASE,PAGINA_ASSINAR,TERMOS_VERSAO,coletaConfigurada,textoTermos,novaSessao,cifrar,decifrar,linkAssinatura,lerLinkAssinatura,pacoteAssinatura,validarRecebida,carimbo,relayEnviar,relayBuscar,relayApagar,linhasPagina,realcarLinha,hashLinhas,linkConferencia,lerLinkConferencia,pacoteConferencia,validarConferencia,pacoteResposta,validarResposta,linkWhatsApp,mensagemConferencia};
 })();
 </script>
 <script>
@@ -300,33 +421,84 @@ function criarQuadro(cv){
 }
 </script>
 <script>
-// Página de assinatura no celular, aberta pelo QR Code do app do computador.
-// Lê o link (src/core/coleta.js), mostra os termos, colhe a assinatura e envia cifrada.
+// Página do celular, aberta por um link do app do computador. Dois modos:
+//   v=1  QR Code de assinatura: lê os termos, assina e envia (src/core/coleta.js)
+//   v=2  conferência do mês: vê o próprio espelho e dá o OK ou informa divergência; na primeira vez
+//        também assina (src/core/conferencia.js)
+// Tudo vai cifrado; a chave está só no link.
 {
 const $=id=>document.getElementById(id);
-const link=ESP.lerLinkAssinatura(location.hash);
+const hash=location.hash;
 history.replaceState(null,'',location.pathname+location.search); // tira a chave da barra de endereço e do histórico
 const quadro=criarQuadro($('sigC'));
-function erro(t){ $('erro').textContent=t; $('erro').classList.remove('hide'); }
-if(!ESP.coletaConfigurada()) erro('Esta página ainda não foi configurada. Avise o responsável pelo espelho de ponto.');
-else if(!link) erro('Link inválido ou incompleto. Peça ao responsável um QR Code novo.');
-else {
-  $('aNome').textContent=link.nome; $('aMat').textContent='Matrícula '+link.mat;
-  $('aTermos').replaceChildren(...ESP.textoTermos(link.nome).map(t=>Object.assign(document.createElement('p'),{textContent:t})));
+const lnkA=ESP.lerLinkAssinatura(hash), lnkC=ESP.lerLinkConferencia(hash);
+function erro(t){ $('carregando').classList.add('hide'); $('erro').textContent=t; $('erro').classList.remove('hide'); }
+function fim(html){ for(const id of ['conf','form','cAcoes']) $(id).classList.add('hide'); $('fimTxt').innerHTML=html; $('fim').classList.remove('hide'); scrollTo(0,0); }
+function mostrarAssinatura(nome){
+  $('aTermos').replaceChildren(...ESP.textoTermos(nome).map(t=>Object.assign(document.createElement('p'),{textContent:t})));
   $('form').classList.remove('hide'); requestAnimationFrame(quadro.limpar);
 }
-const atualiza=()=>{ $('aEnvia').disabled=!(quadro.suja&&$('aAceite').checked); };
-$('sigC').addEventListener('quadro',atualiza); $('aAceite').addEventListener('change',atualiza);
 $('aLimpa').addEventListener('click',quadro.limpar);
-$('aEnvia').addEventListener('click',async()=>{
-  const png=quadro.png(); if(!png){ $('aMsg').textContent='Assine no quadro antes de salvar.'; return; }
-  if(!$('aAceite').checked){ $('aMsg').textContent='Marque "Li e concordo com os termos".'; return; }
-  $('aEnvia').disabled=true; $('aLimpa').disabled=true; $('aMsg').textContent='Enviando…';
-  try{
-    await ESP.relayEnviar(link.id, await ESP.cifrar(link, ESP.pacoteAssinatura(link, png, new Date())));
-    $('form').classList.add('hide'); $('fim').classList.remove('hide');
-  }catch(e){ $('aMsg').textContent=`Não foi possível enviar: ${e.message}. Confira a internet e tente de novo.`; $('aLimpa').disabled=false; atualiza(); }
-});
+
+if(!ESP.coletaConfigurada()) erro('Esta página ainda não foi configurada. Avise o responsável pelo espelho de ponto.');
+else if(lnkA) modoAssinatura();
+else if(lnkC) modoConferencia();
+else erro('Link inválido ou incompleto. Peça ao responsável um link novo.');
+
+// ---- v=1: assinatura pelo QR Code ----
+function modoAssinatura(){
+  $('aNome').textContent=lnkA.nome; $('aMat').textContent='Matrícula '+lnkA.mat; mostrarAssinatura(lnkA.nome);
+  const atualiza=()=>{ $('aEnvia').disabled=!(quadro.suja&&$('aAceite').checked); };
+  $('sigC').addEventListener('quadro',atualiza); $('aAceite').addEventListener('change',atualiza);
+  $('aEnvia').addEventListener('click',async()=>{
+    const png=quadro.png(); if(!png){ $('aMsg').textContent='Assine no quadro antes de salvar.'; return; }
+    if(!$('aAceite').checked){ $('aMsg').textContent='Marque "Li e concordo com os termos".'; return; }
+    $('aEnvia').disabled=true; $('aLimpa').disabled=true; $('aMsg').textContent='Enviando…';
+    try{ await ESP.relayEnviar(lnkA.id, await ESP.cifrar(lnkA, ESP.pacoteAssinatura(lnkA, png, new Date())));
+      fim('<b>Assinatura enviada.</b><br>Ela já chegou ao computador do responsável pelo espelho de ponto. Pode fechar esta página.'); }
+    catch(e){ $('aMsg').textContent=`Não foi possível enviar: ${e.message}. Confira a internet e tente de novo.`; $('aLimpa').disabled=false; atualiza(); }
+  });
+}
+
+// ---- v=2: conferência do mês ----
+async function modoConferencia(){
+  $('carregando').classList.remove('hide');
+  let conf;
+  try{ if(await ESP.relayBuscar(lnkC.id,undefined,'respostas')){ fim('<b>Esta conferência já foi respondida.</b><br>Pode fechar esta página.'); $('carregando').classList.add('hide'); return; }
+    const p=await ESP.relayBuscar(lnkC.id,undefined,'conferencias');
+    if(!p){ erro('Este link não vale mais: a conferência já foi respondida ou foi cancelada. Se precisar, peça um link novo ao responsável.'); return; }
+    conf=ESP.validarConferencia(await ESP.decifrar(lnkC,p)); }
+  catch(e){ erro(`Não consegui abrir o seu espelho (${e.message}). Confira a internet e abra o link de novo.`); return; }
+  $('carregando').classList.add('hide');
+  $('cNome').textContent=conf.nome; $('cComp').textContent=`Competência ${conf.rotulo} · matrícula ${conf.mat}`;
+  $('cPag').textContent=conf.linhas.map(ESP.realcarLinha).join('\n');
+  $('conf').classList.remove('hide'); $('cAcoes').classList.remove('hide');
+  $('cZoom').addEventListener('click',()=>{ const z=$('cPag').parentElement.classList.toggle('zoom'); $('cZoom').textContent=z?'Reduzir':'Ampliar'; });
+  const precisa=conf.precisaAssinatura;
+  if(precisa){ $('aIntro').classList.remove('hide'); $('aNome').parentElement.classList.add('hide');   // o nome já está no alto
+    mostrarAssinatura(conf.nome); $('aEnvia').classList.add('hide'); }
+  const atualiza=()=>{ $('cOk').disabled=precisa&&!(quadro.suja&&$('aAceite').checked);
+    $('cMsg').textContent=$('cOk').disabled?'Para dar o OK, assine no quadro e marque "Li e concordo com os termos".':''; };
+  $('sigC').addEventListener('quadro',atualiza); $('aAceite').addEventListener('change',atualiza); atualiza();
+  async function responder(decisao,extra,btn){
+    for(const b of ['cOk','cDiv','cDivEnv','aLimpa']) $(b).disabled=true; $('cMsg').textContent='Enviando…';
+    try{ await ESP.relayEnviar(lnkC.id, await ESP.cifrar(lnkC, ESP.pacoteResposta(conf, decisao, new Date(), extra)), undefined, 'respostas');
+      fim(decisao==='ok'?'<b>OK registrado.</b><br>O seu espelho foi conferido e será assinado. Obrigado! Pode fechar esta página.'
+        :'<b>Divergência enviada.</b><br>O responsável vai verificar e mandar um link novo, se for o caso. Pode fechar esta página.'); }
+    catch(e){
+      if(/já foi respondida/.test(e.message)) fim('<b>Esta conferência já foi respondida.</b><br>Pode fechar esta página.');
+      else if(/403/.test(e.message)) erro('Este link não vale mais: a conferência foi cancelada. Peça um link novo ao responsável.');
+      else { $('cMsg').textContent=`Não foi possível enviar: ${e.message}. Confira a internet e tente de novo.`;
+        for(const b of ['cDiv','cDivEnv','aLimpa']) $(b).disabled=false; atualiza(); } }
+  }
+  $('cOk').addEventListener('click',()=>{ const png=precisa?quadro.png():null;
+    if(precisa&&(!png||!$('aAceite').checked)){ atualiza(); return; }
+    responder('ok',{png}); });
+  $('cDiv').addEventListener('click',()=>{ $('cDivBox').classList.toggle('hide'); $('cTxt').focus(); });
+  $('cDivEnv').addEventListener('click',()=>{ const t=$('cTxt').value.trim();
+    if(t.length<3){ $('cMsg').textContent='Escreva o que está diferente antes de enviar.'; $('cTxt').focus(); return; }
+    responder('divergencia',{texto:t}); });
+}
 }
 </script>
 </body>
