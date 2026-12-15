@@ -180,6 +180,12 @@ label.f{display:grid;gap:3px;font-size:13px;color:var(--mut)}
 #qrC{width:min(320px,80vw);height:auto;image-rendering:pixelated;border-radius:6px}
 .card h2 .mut{text-transform:none;letter-spacing:0;font-size:12px;font-weight:500}
 
+/* Botão de tema: lua no claro, sol no escuro */
+#tema .i-sun{display:none}
+.topo #tema{margin-left:auto;margin-right:-4px;min-height:40px;padding:5px 10px}
+:root[data-theme=dark] #tema .i-sun{display:block}:root[data-theme=dark] #tema .i-moon{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #tema .i-sun{display:block}:root:not([data-theme=light]) #tema .i-moon{display:none}}
+
 /* Página de assinatura no celular (dist/assinar.html). Usa também estilo.css. */
 body.assinar main{display:block;max-width:640px;margin:0 auto;padding:14px}
 body.assinar h1{font-size:19px;margin:4px 0 12px}
