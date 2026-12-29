@@ -190,13 +190,15 @@ label.f{display:grid;gap:3px;font-size:13px;color:var(--mut)}
 body.assinar main{display:block;max-width:640px;margin:0 auto;padding:14px}
 body.assinar h1{font-size:19px;margin:4px 0 12px}
 body.assinar h2{font-size:15px;margin:14px 0 4px}
-body.assinar #sigBox{flex:none;height:min(58vh,380px);min-height:300px;margin-left:-10px;margin-right:-10px}   /* quadro maior, quase de borda a borda */
-@media (orientation:landscape){   /* celular deitado: quadro na largura toda e quase na altura da tela */
-  body.assinar main{max-width:none;padding:8px max(14px,env(safe-area-inset-left))}
-  body.assinar #sigBox{height:calc(100vh - 150px);height:calc(100dvh - 150px);min-height:190px;margin:6px 0}
-  body.assinar .dica-giro{display:none}
-}
-body.assinar #sigBox .base{left:4%;right:4%}
+/* Quadro em tela cheia (camada que cobre a janela toda; o iPhone não tem tela cheia nativa no navegador) */
+body.assinar.assinando{overflow:hidden}
+body.assinar #sigTela{position:fixed;inset:0;z-index:100;background:#fdfdfb;display:block}
+body.assinar #sigTela #sigBox{position:absolute;inset:0;margin:0;border:0;border-radius:0;height:auto;min-height:0}
+body.assinar #sigTela .tbar{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));display:flex;gap:8px;z-index:2}
+body.assinar #sigTela .tgira{display:none;position:absolute;left:0;right:0;top:45%;text-align:center;color:#7a8396;font-size:15px;pointer-events:none}
+@media (orientation:portrait){body.assinar #sigTela .tgira{display:block}}
+body.assinar #sigTela.tem .tgira{display:none}
+body.assinar #aMini{height:44px;max-width:60%;margin-left:12px;border:1px solid var(--line);border-radius:8px;background:#fdfdfb;padding:2px 6px;object-fit:contain}
 body.assinar .termos{max-height:none}
 body.assinar button{font-size:16px;padding:10px 16px}
 body.assinar textarea{width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);color:inherit;margin-top:4px}
@@ -222,9 +224,13 @@ body.assinar #conf .paper.zoom pre{font-size:12px}
     <p style="margin-top:0"><b id="aNome"></b><br><span class="mut" id="aMat"></span></p>
     <h2>Termos</h2>
     <div id="aTermos" class="termos"></div>
-    <h2>Assine no quadro</h2>
-    <p class="mut dica-giro" style="margin:0">Assinatura comprida? Vire o celular de lado.</p>
-    <div id="sigBox"><div class="base"><span>assine acima da linha</span></div><canvas id="sigC"></canvas></div>
+    <h2>Assine na tela cheia</h2>
+    <div class="row"><button class="pri" id="aAbrir" type="button">Assinar em tela cheia</button><img id="aMini" class="hide" alt="Sua assinatura"></div>
+    <div id="sigTela" class="hide" role="dialog" aria-modal="true" aria-label="Quadro de assinatura">
+      <div id="sigBox"><canvas id="sigC"></canvas></div>
+      <div class="tbar"><button id="aTLimpa" type="button">Limpar</button><button class="pri" id="aPronto" type="button" disabled>Pronto</button></div>
+      <div class="tgira">Vire o celular de lado para assinar</div>
+    </div>
     <label class="aceite"><input type="checkbox" id="aAceite"> Li e concordo com os termos</label>
     <div class="row"><button id="aLimpa">Limpar</button><button class="pri" id="aEnvia" disabled>Salvar assinatura</button></div>
     <p class="mut" id="aMsg" aria-live="polite"></p>
@@ -498,11 +504,17 @@ function erro(t){ $('carregando').classList.add('hide'); $('erro').textContent=t
 function fim(html){ for(const id of ['conf','form','cAcoes']) $(id).classList.add('hide'); $('fimTxt').innerHTML=html; $('fim').classList.remove('hide'); scrollTo(0,0); }
 function mostrarAssinatura(nome){
   $('aTermos').replaceChildren(...ESP.textoTermos(nome).map(t=>Object.assign(document.createElement('p'),{textContent:t})));
-  $('form').classList.remove('hide'); requestAnimationFrame(quadro.limpar);
+  $('form').classList.remove('hide');
 }
-$('aLimpa').addEventListener('click',quadro.limpar);
+// Quadro em tela cheia: uma camada sobre a janela toda (o iPhone não tem tela cheia nativa no navegador)
+const tela=$('sigTela'), abrirTela=()=>{ tela.classList.remove('hide'); document.body.classList.add('assinando'); if(!quadro.suja) requestAnimationFrame(quadro.limpar); };
+const fecharTela=()=>{ tela.classList.add('hide'); document.body.classList.remove('assinando'); const png=quadro.png(); $('aMini').classList.toggle('hide',!png); if(png) $('aMini').src=png; $('aAbrir').textContent=png?'Refazer a assinatura':'Assinar em tela cheia'; };
+$('aAbrir').addEventListener('click',abrirTela); $('aPronto').addEventListener('click',fecharTela);
+$('aTLimpa').addEventListener('click',()=>quadro.limpar());
+$('aLimpa').addEventListener('click',()=>{ quadro.limpar(); $('aMini').classList.add('hide'); $('aAbrir').textContent='Assinar em tela cheia'; });
+$('sigC').addEventListener('quadro',()=>{ $('aPronto').disabled=!quadro.suja; tela.classList.toggle('tem',quadro.suja); });
 // girar o celular muda o tamanho do quadro: com o quadro vazio, ele é refeito para não esticar o traço
-addEventListener('resize',()=>{ if(!quadro.suja&&!$('form').classList.contains('hide')) quadro.limpar(); });
+addEventListener('resize',()=>{ if(!quadro.suja&&!tela.classList.contains('hide')) quadro.limpar(); });
 
 if(!ESP.coletaConfigurada()) erro('Esta página ainda não foi configurada. Avise o responsável pelo espelho de ponto.');
 else if(lnkA) modoAssinatura();
