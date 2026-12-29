@@ -147,8 +147,8 @@ details summary{cursor:pointer;color:var(--mut);font-size:13px}
 /* a fonte acompanha a largura do papel: a linha mais longa da página (~100 caracteres) cabe sem cortar;
    no celular ela para em 8px e o papel rola para o lado */
 .paper pre{margin:0;font:clamp(8px,1.6cqi,11px)/1.38 "Courier Prime","Courier New",monospace;white-space:pre}
-.sigPrev{text-align:right;margin-top:-5.6em;padding-right:12%;pointer-events:none}
-.sigPrev img{height:3.1em}
+.sigPrev{position:relative;width:94ch;height:3.1em;margin-top:-5.6em;pointer-events:none}   /* 94 colunas, como a página; centro da linha da assinatura = coluna 71, igual ao PDF */
+.sigPrev img{position:absolute;left:71ch;top:0;transform:translateX(-50%);height:3.1em;max-width:31ch;object-fit:contain}
 .paper .s{text-decoration:line-through;text-decoration-thickness:1px}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
 .tabs button{flex:none;font-size:13px;min-height:32px;padding:3px 12px;border-radius:999px;font-weight:600}
@@ -190,7 +190,13 @@ label.f{display:grid;gap:3px;font-size:13px;color:var(--mut)}
 body.assinar main{display:block;max-width:640px;margin:0 auto;padding:14px}
 body.assinar h1{font-size:19px;margin:4px 0 12px}
 body.assinar h2{font-size:15px;margin:14px 0 4px}
-body.assinar #sigBox{flex:none;height:230px}
+body.assinar #sigBox{flex:none;height:min(58vh,380px);min-height:300px;margin-left:-10px;margin-right:-10px}   /* quadro maior, quase de borda a borda */
+@media (orientation:landscape){   /* celular deitado: quadro na largura toda e quase na altura da tela */
+  body.assinar main{max-width:none;padding:8px max(14px,env(safe-area-inset-left))}
+  body.assinar #sigBox{height:calc(100vh - 150px);height:calc(100dvh - 150px);min-height:190px;margin:6px 0}
+  body.assinar .dica-giro{display:none}
+}
+body.assinar #sigBox .base{left:4%;right:4%}
 body.assinar .termos{max-height:none}
 body.assinar button{font-size:16px;padding:10px 16px}
 body.assinar textarea{width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);color:inherit;margin-top:4px}
@@ -217,6 +223,7 @@ body.assinar #conf .paper.zoom pre{font-size:12px}
     <h2>Termos</h2>
     <div id="aTermos" class="termos"></div>
     <h2>Assine no quadro</h2>
+    <p class="mut dica-giro" style="margin:0">Assinatura comprida? Vire o celular de lado.</p>
     <div id="sigBox"><div class="base"><span>assine acima da linha</span></div><canvas id="sigC"></canvas></div>
     <label class="aceite"><input type="checkbox" id="aAceite"> Li e concordo com os termos</label>
     <div class="row"><button id="aLimpa">Limpar</button><button class="pri" id="aEnvia" disabled>Salvar assinatura</button></div>
@@ -369,6 +376,18 @@ async function hashLinhas(linhas){
   return [...d].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+// A data de emissão muda a cada dia em que o espelho é gerado de novo e não altera nenhum valor, então ela fica
+// fora da impressão (senão o OK dado no dia do envio nunca valeria no dia seguinte). Todo o resto do texto entra.
+const EMISSAO = /(Data Emissao  : )\d\d\/\d\d\/\d{4}$/;
+function linhasSemEmissao(linhas){ return linhas.map(t => t.replace(EMISSAO, '$1')); }
+const impressaoPagina = linhas => hashLinhas(linhasSemEmissao(linhas));
+// Conferências enviadas antes desta regra (sem v: 2) tinham a data de emissão do dia do envio na impressão.
+// dataEnvio: carimbo 'AAAA-MM-DDTHH:MM' guardado no envio.
+function impressaoAntiga(linhas, dataEnvio){
+  const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(dataEnvio || '')); if(!m) return Promise.resolve('');
+  return hashLinhas(linhas.map(t => t.replace(EMISSAO, `$1${m[3]}/${m[2]}/${m[1]}`)));
+}
+
 // Link da conferência: só código e chave (nome, matrícula e página vão cifrados no Firestore).
 function linkConferencia(base, sessao){
   return base + '#' + new URLSearchParams({v: '2', s: sessao.id, k: sessao.chave}).toString();
@@ -428,7 +447,7 @@ function mensagemConferencia(nome, rotulo, link){
     + `Abra o link, confira e toque em "Conferi e concordo" (ou informe se houver divergência):\n${link}`;
 }
 
-return {FIREBASE,PAGINA_ASSINAR,TERMOS_VERSAO,coletaConfigurada,textoTermos,novaSessao,cifrar,decifrar,linkAssinatura,lerLinkAssinatura,pacoteAssinatura,validarRecebida,carimbo,relayEnviar,relayBuscar,relayApagar,linhasPagina,realcarLinha,hashLinhas,linkConferencia,lerLinkConferencia,pacoteConferencia,validarConferencia,pacoteResposta,validarResposta,linkWhatsApp,mensagemConferencia};
+return {FIREBASE,PAGINA_ASSINAR,TERMOS_VERSAO,coletaConfigurada,textoTermos,novaSessao,cifrar,decifrar,linkAssinatura,lerLinkAssinatura,pacoteAssinatura,validarRecebida,carimbo,relayEnviar,relayBuscar,relayApagar,linhasPagina,realcarLinha,hashLinhas,linhasSemEmissao,impressaoPagina,impressaoAntiga,linkConferencia,lerLinkConferencia,pacoteConferencia,validarConferencia,pacoteResposta,validarResposta,linkWhatsApp,mensagemConferencia};
 })();
 </script>
 <script>
@@ -482,6 +501,8 @@ function mostrarAssinatura(nome){
   $('form').classList.remove('hide'); requestAnimationFrame(quadro.limpar);
 }
 $('aLimpa').addEventListener('click',quadro.limpar);
+// girar o celular muda o tamanho do quadro: com o quadro vazio, ele é refeito para não esticar o traço
+addEventListener('resize',()=>{ if(!quadro.suja&&!$('form').classList.contains('hide')) quadro.limpar(); });
 
 if(!ESP.coletaConfigurada()) erro('Esta página ainda não foi configurada. Avise o responsável pelo espelho de ponto.');
 else if(lnkA) modoAssinatura();
